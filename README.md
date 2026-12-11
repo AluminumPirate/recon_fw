@@ -58,7 +58,7 @@ nmap's XML schema plus a fake nmap; run a scan against a live Metasploitable 2 a
 - **Docker (Kali toolchain):** `docker build -t recon_fw .` then
   `docker run --rm --user $(id -u):$(id -g) -v "$PWD:/work" recon_fw scan --scope scope.yaml`.
   Dashboard from the container: `docker run --rm -p 127.0.0.1:8765:8765 -v "$PWD:/work"
-  recon_fw dashboard --host 0.0.0.0` (published to host loopback only).
+  recon_fw dashboard --host 0.0.0.0 --allow-non-loopback` (published to host loopback only).
   The image runs non-root; nmap has only `cap_net_raw` (so `-sS` works, `-O` already worked in testing; if not it needs
   `--cap-add=NET_ADMIN` and a setcap rebuild). Docker Desktop on macOS cannot reach host-only
   VirtualBox networks; for an HTB/THM VPN inside the container add

@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from sqlalchemy.exc import OperationalError
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from recon_fw import report as report_mod
 from recon_fw.store import Store, StoreNotFound
@@ -16,10 +17,16 @@ from recon_fw.store import Store, StoreNotFound
 REFRESH_SECONDS = 5
 
 
-def create_app(db_path: Path) -> FastAPI:
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "[::1]", "::1")
+
+
+def create_app(db_path: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
     app = FastAPI(
         title="recon_fw dashboard (read-only)", docs_url=None, redoc_url=None, openapi_url=None
     )
+    # DNS-rebinding defence: a hostile web page can point its own domain at 127.0.0.1 and read
+    # /api/report from the victim's browser. Only requests addressed to a known name get through.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=[*LOOPBACK_HOSTS, *extra_hosts])
 
     def _data() -> report_mod.ReportData:
         try:

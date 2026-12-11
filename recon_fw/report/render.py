@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -225,8 +226,39 @@ def watch(
     return draws
 
 
+_MD_SPECIAL = re.compile(r"([\\`*_\[\]|~#])")
+
+
+def md_text(value: object) -> str:
+    """Make target-controlled text inert in Markdown: one line, HTML-escaped, markup escaped."""
+    s = " ".join(str(value).split())
+    s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return _MD_SPECIAL.sub(r"\\\1", s)
+
+
+def _fence_for(text: str) -> str:
+    longest = max((len(m) for m in re.findall(r"`+", text)), default=0)
+    return "`" * max(3, longest + 1)
+
+
+def md_inline_code(value: object) -> str:
+    s = " ".join(str(value).split())
+    fence = "`" * (max((len(m) for m in re.findall(r"`+", s)), default=0) + 1)
+    return f"{fence} {s} {fence}"
+
+
+def md_block(value: object, indent: int = 2) -> str:
+    """Fenced code block whose fence is longer than any backtick run inside, so target output
+    can never close it early. Indented to sit inside a list item."""
+    text = str(value).rstrip("\n")
+    fence = _fence_for(text)
+    pad = " " * indent
+    body = "\n".join(pad + ln for ln in text.splitlines())
+    return f"{pad}{fence}\n{body}\n{pad}{fence}"
+
+
 def _env() -> Environment:
-    return Environment(
+    env = Environment(
         loader=PackageLoader("recon_fw.report", "templates"),
         # Template names are report.html.j2 / report.md.j2: match on ".html." (a plain "html"
         # suffix never matches ".j2"). Target-controlled strings (hostnames, banners) are XSS.
@@ -234,6 +266,8 @@ def _env() -> Environment:
         trim_blocks=True,
         lstrip_blocks=True,
     )
+    env.filters.update(md=md_text, mdcode=md_inline_code, mdblock=md_block)
+    return env
 
 
 def render(data: ReportData, fmt: str) -> str:
@@ -250,33 +284,43 @@ def print_console(data: ReportData, console: Console | None = None) -> None:
     c = console or Console()
     c.print("[bold]recon_fw report[/bold]")
     if data.scope:
-        c.print("Scope: " + ", ".join(v for _, v in data.scope))
+        c.print("Scope: " + escape(", ".join(v for _, v in data.scope)))
     c.print("Jobs: " + ", ".join(f"{k}={v}" for k, v in data.job_counts.items()))
     t = Table(title=f"Live hosts ({len(data.hosts)})")
     for col in ("IP", "Hostname", "OS", "Open ports", "Source", "In scope"):
         t.add_column(col)
     for h in data.hosts:
         t.add_row(
-            h.ip,
-            h.hostname or "-",
-            h.os or "-",
+            escape(h.ip),
+            escape(h.hostname or "-"),
+            escape(h.os or "-"),
             str(len(h.open_services)),
-            h.source,
+            escape(h.source),
             "yes" if h.in_scope else "NO",
         )
     c.print(t)
     for h in data.hosts:
-        title = f"{h.ip}" + (f" ({h.hostname})" if h.hostname else "")
-        c.print(f"\n[bold]{title}[/bold]  " + "  ".join(f"{k}: {v}" for k, v in h.scans.items()))
+        title = escape(f"{h.ip}" + (f" ({h.hostname})" if h.hostname else ""))
+        scans = escape("  ".join(f"{k}: {v}" for k, v in h.scans.items()))
+        c.print(f"\n[bold]{title}[/bold]  {scans}")
         if h.services:
             st = Table(show_header=True)
             for col in ("Port", "State", "Service", "Product", "Version"):
                 st.add_column(col)
             for sv in h.services:
-                st.add_row(f"{sv.port}/{sv.proto}", sv.state, sv.name, sv.product, sv.version)
+                st.add_row(
+                    escape(f"{sv.port}/{sv.proto}"),
+                    escape(sv.state),
+                    escape(sv.name),
+                    escape(sv.product),
+                    escape(sv.version),
+                )
             c.print(st)
         for sg in h.suggestions:
-            c.print(f"  [yellow]{sg.title}[/yellow]\n    $ {sg.command}", highlight=False)
+            c.print(
+                f"  [yellow]{escape(sg.title)}[/yellow]\n    $ {escape(sg.command)}",
+                highlight=False,
+            )
         for en in h.enumeration:
             c.print(
                 f"  [green]{escape(en.title)}[/green]\n    $ {escape(en.command)}", highlight=False
@@ -295,4 +339,6 @@ def print_console(data: ReportData, console: Console | None = None) -> None:
     if data.suggestions:
         c.print("\n[bold]Suggested commands (run manually)[/bold]")
         for f in data.suggestions:
-            c.print(f"  [yellow]{f.title}[/yellow]\n    $ {f.command}", highlight=False)
+            c.print(
+                f"  [yellow]{escape(f.title)}[/yellow]\n    $ {escape(f.command)}", highlight=False
+            )

@@ -249,8 +249,20 @@ def dashboard(
         "127.0.0.1"
     ),
     port: Annotated[int, typer.Option("--port")] = 8765,
+    allow_non_loopback: Annotated[
+        bool,
+        typer.Option(
+            "--allow-non-loopback",
+            help="Permit binding a non-loopback --host (e.g. 0.0.0.0 inside Docker). The data "
+            "is recon loot and there is no auth: publish the port to host loopback only.",
+        ),
+    ] = False,
 ) -> None:
     """Serve the read-only dashboard (GET-only; cannot launch or configure scans)."""
+    if host not in ("127.0.0.1", "localhost", "::1") and not allow_non_loopback:
+        raise _fail(
+            f"refusing to bind {host}: the dashboard has no auth; pass --allow-non-loopback"
+        )
     try:
         import uvicorn
 
@@ -260,7 +272,8 @@ def dashboard(
     db_path = workdir / "recon.db"
     if not db_path.is_file():
         raise _fail(f"no database at {db_path} (run `recon_fw scan` first)")
-    uvicorn.run(create_app(db_path), host=host, port=port, log_level="warning")
+    extra = () if host in ("0.0.0.0", "::") else (host,)  # wildcard binds add no extra names
+    uvicorn.run(create_app(db_path, extra), host=host, port=port, log_level="warning")
 
 
 @app.command()

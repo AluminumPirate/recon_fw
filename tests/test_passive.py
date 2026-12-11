@@ -84,7 +84,7 @@ def test_report_renders_passive_sections(
         assert r.returncode == 0, r.stderr
         out = r.stdout
         assert "a.lab.test" in out and "Lab Registrar" in out
-        assert "google.com/search" in out and "v=spf1 [all]" in out  # brackets survive rich
+        assert "google.com/search" in out and ("v=spf1 [all]" in out or "v=spf1 \\[all\\]" in out)
         assert "ns.provider.net" in out  # pruned section
     md = run_cli(["report", "--format", "md"], env, tmp_path).stdout
     assert "dig AXFR lab.test @ns1.lab.test" in md

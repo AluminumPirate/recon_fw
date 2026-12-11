@@ -1,6 +1,6 @@
 # recon_fw report
 
-**Scope:** {{ d.scope | map(attribute=1) | join(", ") or "(none recorded)" }}
+**Scope:** {{ (d.scope | map(attribute=1) | join(", ") or "(none recorded)") | md }}
 
 **Jobs:** {% for k, v in d.job_counts.items() %}{{ k }}={{ v }}{{ ", " if not loop.last }}{% endfor %}
 
@@ -11,41 +11,36 @@
 | IP | Hostname | OS | Open ports | Source | In scope |
 | --- | --- | --- | --- | --- | --- |
 {% for h in d.hosts %}
-| {{ h.ip }} | {{ h.hostname or "-" }} | {{ h.os or "-" }} | {{ h.open_services | length }} | {{ h.source }} | {{ "yes" if h.in_scope else "NO" }} |
+| {{ h.ip | md }} | {{ (h.hostname or "-") | md }} | {{ (h.os or "-") | md }} | {{ h.open_services | length }} | {{ h.source | md }} | {{ "yes" if h.in_scope else "NO" }} |
 {% endfor %}
 
 {% for h in d.hosts %}
-### {{ h.ip }}{{ " (" ~ h.hostname ~ ")" if h.hostname }}
+### {{ h.ip | md }}{{ " (" ~ (h.hostname | md) ~ ")" if h.hostname }}
 
 {% for tier, state in h.scans.items() %}
-- {{ tier }} scan: {{ state }}
+- {{ tier | md }} scan: {{ state | md }}
 {% endfor %}
 
 {% if h.services %}
 | Port | State | Service | Product | Version |
 | --- | --- | --- | --- | --- |
 {% for sv in h.services %}
-| {{ sv.port }}/{{ sv.proto }} | {{ sv.state }} | {{ sv.name or "-" }} | {{ sv.product or "-" }} | {{ sv.version or "-" }} |
+| {{ sv.port }}/{{ sv.proto | md }} | {{ sv.state | md }} | {{ (sv.name or "-") | md }} | {{ (sv.product or "-") | md }} | {{ (sv.version or "-") | md }} |
 {% endfor %}
 {% else %}
 _No services recorded yet._
 {% endif %}
 {% for en in h.enumeration %}
 
-- **{{ en.title }}**
+- **{{ en.title | md }}**
 
-  ```
-  $ {{ en.command }}
-  {{ en.output | indent(2) }}
-  ```
+{{ ("$ " ~ en.command ~ "\n" ~ en.output) | mdblock }}
 {% endfor %}
 {% for f in h.suggestions %}
 
-- {{ f.title }}
+- {{ f.title | md }}
 
-  ```
-  {{ f.command }}
-  ```
+{{ f.command | mdblock }}
 {% endfor %}
 
 {% endfor %}
@@ -54,18 +49,18 @@ _No live hosts recorded yet._
 {% endif %}
 
 {% for sec in d.passive %}
-## {{ sec.label }} ({{ sec.items | length }})
+## {{ sec.label | md }} ({{ sec.items | length }})
 
 {% for it in sec.items %}
 {% if it.command %}
-- {{ it.title }}: <{{ it.command }}>
+- {{ it.title | md }}: {{ it.command | mdcode }}
 {% elif sec.kind == "whois" %}
-- {{ it.title }}
+- {{ it.title | md }}
 {% for ln in it.detail.splitlines() %}
-  - {{ ln }}
+  - {{ ln | md }}
 {% endfor %}
 {% else %}
-- {{ it.title }}
+- {{ it.title | md }}
 {% endif %}
 {% endfor %}
 
@@ -74,11 +69,9 @@ _No live hosts recorded yet._
 {% if d.suggestions %}
 
 {% for f in d.suggestions %}
-- {{ f.title }}
+- {{ f.title | md }}
 
-  ```
-  {{ f.command }}
-  ```
+{{ f.command | mdblock }}
 {% endfor %}
 {% else %}
 

@@ -45,7 +45,7 @@ def test_only_get_head_routes(db: Path) -> None:
 
 def test_endpoints_never_write_and_escape_html(db: Path) -> None:
     before = _snap(db.parent)
-    c = TestClient(create_app(db))
+    c = TestClient(create_app(db), base_url="http://localhost")
     html = c.get("/")
     assert html.status_code == 200 and "10.0.0.5" in html.text
     assert 'http-equiv="refresh"' in html.text
@@ -59,8 +59,15 @@ def test_endpoints_never_write_and_escape_html(db: Path) -> None:
     assert _snap(db.parent) == before
 
 
+def test_rebinding_host_header_is_rejected(db: Path) -> None:
+    c = TestClient(create_app(db), base_url="http://localhost")
+    assert c.get("/api/report", headers={"host": "evil.example:8765"}).status_code == 400
+    assert c.get("/api/report", headers={"host": "localhost:8765"}).status_code == 200
+    assert c.get("/api/report", headers={"host": "127.0.0.1:8765"}).status_code == 200
+
+
 def test_missing_db_is_503_not_created(tmp_path: Path) -> None:
-    c = TestClient(create_app(tmp_path / "recon.db"))
+    c = TestClient(create_app(tmp_path / "recon.db"), base_url="http://localhost")
     assert c.get("/api/report").status_code == 503
     assert not (tmp_path / "recon.db").exists()
 
