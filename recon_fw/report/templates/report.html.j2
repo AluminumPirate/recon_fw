@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>recon_fw report</title>
+<style>body{font-family:system-ui,sans-serif;margin:2rem;max-width:60rem}
+table{border-collapse:collapse;margin:.5rem 0}td,th{border:1px solid #ccc;padding:.3rem .6rem;text-align:left}
+code{background:#f4f4f4;padding:.1rem .3rem}.card{border:1px solid #ddd;border-radius:6px;padding:.5rem 1rem;margin:1rem 0}</style></head><body>
+<h1>recon_fw report</h1>
+<p><b>Scope:</b> {{ d.scope | map(attribute=1) | join(", ") or "(none recorded)" }}</p>
+<p><b>Jobs:</b> {% for k, v in d.job_counts.items() %}{{ k }}={{ v }}{{ ", " if not loop.last }}{% endfor %}</p>
+<h2>Live hosts ({{ d.hosts | length }})</h2>
+{% if d.hosts %}
+<table><tr><th>IP</th><th>Hostname</th><th>OS</th><th>Open ports</th><th>Source</th><th>In scope</th></tr>
+{% for h in d.hosts %}
+<tr><td>{{ h.ip }}</td><td>{{ h.hostname or "-" }}</td><td>{{ h.os or "-" }}</td><td>{{ h.open_services | length }}</td><td>{{ h.source }}</td><td>{{ "yes" if h.in_scope else "NO" }}</td></tr>
+{% endfor %}
+</table>
+{% for h in d.hosts %}
+<div class="card"><h3>{{ h.ip }}{{ " (" ~ h.hostname ~ ")" if h.hostname }}</h3>
+<ul>{% for tier, state in h.scans.items() %}<li>{{ tier }} scan: {{ state }}</li>{% endfor %}</ul>
+{% if h.services %}
+<table><tr><th>Port</th><th>State</th><th>Service</th><th>Product</th><th>Version</th></tr>
+{% for sv in h.services %}
+<tr><td>{{ sv.port }}/{{ sv.proto }}</td><td>{{ sv.state }}</td><td>{{ sv.name or "-" }}</td><td>{{ sv.product or "-" }}</td><td>{{ sv.version or "-" }}</td></tr>
+{% endfor %}
+</table>
+{% else %}<p><i>No services recorded yet.</i></p>{% endif %}
+{% for en in h.enumeration %}<p><b>{{ en.title }}</b><br><code>{{ en.command }}</code></p><pre>{{ en.output }}</pre>
+{% endfor %}
+{% for f in h.suggestions %}<p>{{ f.title }}<br><code>{{ f.command }}</code></p>
+{% endfor %}</div>
+{% endfor %}
+{% else %}<p><i>No live hosts recorded yet.</i></p>{% endif %}
+{% for sec in d.passive %}
+<h2>{{ sec.label }} ({{ sec.items | length }})</h2>
+<ul>{% for it in sec.items %}<li>{{ it.title }}{% if it.command %} &mdash; <code>{{ it.command }}</code>{% endif %}{% if sec.kind == "whois" %}<pre>{{ it.detail }}</pre>{% endif %}</li>
+{% endfor %}</ul>
+{% endfor %}
+<h2>Suggested commands</h2>
+{% if d.suggestions %}<ul>
+{% for f in d.suggestions %}<li>{{ f.title }}<br><code>{{ f.command }}</code></li>
+{% endfor %}</ul>{% else %}<p><i>None.</i></p>{% endif %}
+</body></html>

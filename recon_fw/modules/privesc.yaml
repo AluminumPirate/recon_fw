@@ -1,0 +1,33 @@
+# PrivEsc technique catalog (DESIGN §7.5 / Appendix B). Order is the ranking: quick-win first,
+# kernel exploits last (riskiest — can crash the host). Edit this file to add/reorder a
+# technique; no code change needed. `recon_fw/modules/privesc.py` filters this list down to the
+# techniques whose detector fired; it never reorders what passes the filter.
+techniques:
+  - id: cred_reuse
+    detect: "cracked hash or credential in loot (e.g. msfadmin)"
+    action: "reuse on ssh / su / service logins"
+    risk: low
+  - id: sudo_misconfig
+    detect: "sudo -l shows (ALL) ALL, NOPASSWD, or a GTFOBins-listed binary"
+    action: "run the matching GTFOBins sudo escape"
+    risk: low
+  - id: suid_abuse
+    detect: "find / -perm -4000 hits a GTFOBins binary (e.g. old nmap)"
+    action: "GTFOBins SUID escape; e.g. nmap --interactive then !sh"
+    risk: low
+  - id: cron_hijack
+    detect: "world-writable path referenced by a cron entry"
+    action: "overwrite the script with a payload; wait for the job"
+    risk: medium
+  - id: symlink_abuse
+    detect: "root process writes to a path the current user controls"
+    action: "symlink that path into a privileged location"
+    risk: medium
+  - id: udev_netlink
+    detect: "kernel 2.6.x with udevd using netlink (CVE-2009-1185)"
+    action: "the Metasploitable 2 classic; exploit-db 8572"
+    risk: medium
+  - id: dirtycow
+    detect: "kernel vulnerable to CVE-2016-5195"
+    action: "last resort — can panic the box; use only when nothing else works"
+    risk: high

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///usr/share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- CONSTRUCTED to follow nmap.dtd (nmap 7.94, top-100 ports with -sV); NOT captured from a
+     live box. Validated with xmllint against nmap's own docs/nmap.dtd.
+     Covers: <extraports>, <cpe> children, <script> elements, tcp AND udp on port 53, a closed
+     port, a filtered port with no <service>, and services with no product/version. -->
+<nmaprun scanner="nmap" args="nmap --top-ports 100 -sV -T3 --max-rate 100 -oX out.xml 192.168.56.101" start="1700000000" startstr="Tue Nov 14 22:13:20 2023" version="7.94" xmloutputversion="1.05">
+<scaninfo type="connect" protocol="tcp" numservices="100" services="7,9,13,21-23,25-26,37,53,79-81"/>
+<verbose level="0"/>
+<debugging level="0"/>
+<host starttime="1700000001" endtime="1700000030"><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="192.168.56.101" addrtype="ipv4"/>
+<address addr="08:00:27:AB:CD:EF" addrtype="mac" vendor="Oracle VirtualBox virtual NIC"/>
+<hostnames><hostname name="metasploitable" type="PTR"/></hostnames>
+<ports><extraports state="closed" count="90"><extrareasons reason="conn-refused" count="90" proto="tcp" ports="7,9,13"/></extraports>
+<port protocol="tcp" portid="21"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="ftp" product="vsftpd" version="2.3.4" method="probed" conf="10"><cpe>cpe:/a:vsftpd:vsftpd:2.3.4</cpe></service></port>
+<port protocol="tcp" portid="22"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="ssh" product="OpenSSH" version="4.7p1 Debian 8ubuntu1" extrainfo="protocol 2.0" ostype="Linux" method="probed" conf="10"><cpe>cpe:/a:openbsd:openssh:4.7p1</cpe><cpe>cpe:/o:linux:linux_kernel</cpe></service></port>
+<port protocol="tcp" portid="25"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="smtp" product="Postfix smtpd" hostname=" metasploitable.localdomain" method="probed" conf="10"><cpe>cpe:/a:postfix:postfix</cpe></service></port>
+<port protocol="tcp" portid="53"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="domain" product="ISC BIND" version="9.4.2" method="probed" conf="10"><cpe>cpe:/a:isc:bind:9.4.2</cpe></service></port>
+<port protocol="udp" portid="53"><state state="open|filtered" reason="no-response" reason_ttl="0"/><service name="domain" method="table" conf="3"/></port>
+<port protocol="tcp" portid="80"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="http" product="Apache httpd" version="2.2.8" extrainfo="(Ubuntu) DAV/2" method="probed" conf="10"><cpe>cpe:/a:apache:http_server:2.2.8</cpe></service><script id="http-title" output="Metasploitable2 - Linux"><elem key="title">Metasploitable2 - Linux</elem></script></port>
+<port protocol="tcp" portid="1524"><state state="closed" reason="conn-refused" reason_ttl="64"/><service name="ingreslock" method="table" conf="3"/></port>
+<port protocol="tcp" portid="3306"><state state="open" reason="syn-ack" reason_ttl="64"/><service conf="10" method="probed" version="5.0.51a-3ubuntu5" product="MySQL" name="mysql"/></port>
+<port protocol="tcp" portid="5900"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="vnc" extrainfo="protocol 3.3" method="probed" conf="10"/></port>
+<port protocol="tcp" portid="6000"><state state="filtered" reason="no-response" reason_ttl="0"/></port>
+</ports>
+<times srtt="400" rttvar="200" to="100000"/>
+</host>
+<runstats><finished time="1700000030" timestr="Tue Nov 14 22:13:50 2023" elapsed="30.00" summary="Nmap done at Tue Nov 14 22:13:50 2023; 1 IP address (1 host up) scanned in 30.00 seconds" exit="success"/><hosts up="1" down="0" total="1"/>
+</runstats>
+</nmaprun>

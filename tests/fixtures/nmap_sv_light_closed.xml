@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<!-- CONSTRUCTED to follow nmap.dtd; NOT from a live box. A live host with every top port
+     closed: only <extraports>, no <port> elements. The full-scan policy must NOT flag it. -->
+<nmaprun scanner="nmap" args="nmap --top-ports 100 -sV -T3 --max-rate 100 -oX out.xml 192.168.56.101" start="1700000000" version="7.94" xmloutputversion="1.05">
+<verbose level="0"/>
+<debugging level="0"/>
+<host starttime="1700000001" endtime="1700000005"><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="192.168.56.101" addrtype="ipv4"/>
+<ports><extraports state="closed" count="100"><extrareasons reason="conn-refused" count="100" proto="tcp" ports="7,9,13"/></extraports>
+</ports>
+</host>
+<runstats><finished time="1700000005" elapsed="5.00" exit="success"/><hosts up="1" down="0" total="1"/></runstats>
+</nmaprun>

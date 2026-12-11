@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<!-- CONSTRUCTED to follow nmap.dtd (full scan with -O); NOT from a live box. Validated with xmllint against nmap's docs/nmap.dtd. A superset of
+     nmap_sv_light.xml (so upsert must not duplicate rows) plus -O output where the osmatch
+     with the HIGHER accuracy is listed second, and <hostscript>. -->
+<nmaprun scanner="nmap" args="nmap -p- -sV -sC -O -T3 --max-rate 100 -oX out.xml 192.168.56.101" start="1700000100" version="7.94" xmloutputversion="1.05">
+<verbose level="0"/>
+<debugging level="0"/>
+<host starttime="1700000101" endtime="1700000900"><status state="up" reason="arp-response" reason_ttl="0"/>
+<address addr="08:00:27:AB:CD:EF" addrtype="mac" vendor="Oracle VirtualBox virtual NIC"/>
+<address addr="192.168.56.101" addrtype="ipv4"/>
+<hostnames><hostname name="metasploitable" type="PTR"/></hostnames>
+<ports><extraports state="closed" count="65510"><extrareasons reason="conn-refused" count="65510" proto="tcp" ports="1-20,24"/></extraports>
+<port protocol="tcp" portid="21"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="ftp" product="vsftpd" version="2.3.4" method="probed" conf="10"><cpe>cpe:/a:vsftpd:vsftpd:2.3.4</cpe></service><script id="ftp-anon" output="Anonymous FTP login allowed (FTP code 230)"/></port>
+<port protocol="tcp" portid="22"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="ssh" product="OpenSSH" version="4.7p1 Debian 8ubuntu1" extrainfo="protocol 2.0" ostype="Linux" method="probed" conf="10"/></port>
+<port protocol="tcp" portid="80"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="http" product="Apache httpd" version="2.2.8" extrainfo="(Ubuntu) DAV/2" method="probed" conf="10"/></port>
+<port protocol="tcp" portid="3306"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="mysql" product="MySQL" version="5.0.51a-3ubuntu5" method="probed" conf="10"/></port>
+<port protocol="tcp" portid="3632"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="distccd" product="distccd" version="v1" extrainfo="(GNU) 4.2.4 (Ubuntu 4.2.4-1ubuntu4)" method="probed" conf="10"/></port>
+<port protocol="tcp" portid="6667"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="irc" product="UnrealIRCd" method="probed" conf="10"/></port>
+<port protocol="tcp" portid="8180"><state state="open" reason="syn-ack" reason_ttl="64"/><service name="http" product="Apache Tomcat/Coyote JSP engine" version="1.1" method="probed" conf="10"/></port>
+</ports>
+<os><portused state="open" proto="tcp" portid="21"/>
+<osmatch name="Linux 2.6.9 - 2.6.24" accuracy="90" line="1"><osclass type="general purpose" vendor="Linux" osfamily="Linux" osgen="2.6.X" accuracy="90"/></osmatch>
+<osmatch name="Linux 2.6.9 - 2.6.33" accuracy="96" line="2"><osclass type="general purpose" vendor="Linux" osfamily="Linux" osgen="2.6.X" accuracy="96"/></osmatch>
+</os>
+<hostscript><script id="smb-os-discovery" output="OS: Unix (Samba 3.0.20-Debian)"/></hostscript>
+</host>
+<runstats><finished time="1700000900" elapsed="800.00" exit="success"/><hosts up="1" down="0" total="1"/></runstats>
+</nmaprun>

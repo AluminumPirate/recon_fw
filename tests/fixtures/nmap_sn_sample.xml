@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nmaprun scanner="nmap" args="nmap -sn -oX - 192.168.56.0/24" version="7.94">
+  <host>
+    <status state="up" reason="arp-response"/>
+    <address addr="192.168.56.101" addrtype="ipv4"/>
+    <address addr="08:00:27:AB:CD:EF" addrtype="mac" vendor="Oracle VirtualBox virtual NIC"/>
+    <hostnames><hostname name="metasploitable" type="PTR"/></hostnames>
+  </host>
+  <host>
+    <status state="up" reason="arp-response"/>
+    <address addr="0A:00:27:00:00:12" addrtype="mac" vendor="Unknown"/>
+    <address addr="192.168.56.1" addrtype="ipv4"/>
+  </host>
+  <runstats><hosts up="2" down="253" total="255"/></runstats>
+</nmaprun>

@@ -1,0 +1,86 @@
+# recon_fw report
+
+**Scope:** {{ d.scope | map(attribute=1) | join(", ") or "(none recorded)" }}
+
+**Jobs:** {% for k, v in d.job_counts.items() %}{{ k }}={{ v }}{{ ", " if not loop.last }}{% endfor %}
+
+
+## Live hosts ({{ d.hosts | length }})
+
+{% if d.hosts %}
+| IP | Hostname | OS | Open ports | Source | In scope |
+| --- | --- | --- | --- | --- | --- |
+{% for h in d.hosts %}
+| {{ h.ip }} | {{ h.hostname or "-" }} | {{ h.os or "-" }} | {{ h.open_services | length }} | {{ h.source }} | {{ "yes" if h.in_scope else "NO" }} |
+{% endfor %}
+
+{% for h in d.hosts %}
+### {{ h.ip }}{{ " (" ~ h.hostname ~ ")" if h.hostname }}
+
+{% for tier, state in h.scans.items() %}
+- {{ tier }} scan: {{ state }}
+{% endfor %}
+
+{% if h.services %}
+| Port | State | Service | Product | Version |
+| --- | --- | --- | --- | --- |
+{% for sv in h.services %}
+| {{ sv.port }}/{{ sv.proto }} | {{ sv.state }} | {{ sv.name or "-" }} | {{ sv.product or "-" }} | {{ sv.version or "-" }} |
+{% endfor %}
+{% else %}
+_No services recorded yet._
+{% endif %}
+{% for en in h.enumeration %}
+
+- **{{ en.title }}**
+
+  ```
+  $ {{ en.command }}
+  {{ en.output | indent(2) }}
+  ```
+{% endfor %}
+{% for f in h.suggestions %}
+
+- {{ f.title }}
+
+  ```
+  {{ f.command }}
+  ```
+{% endfor %}
+
+{% endfor %}
+{% else %}
+_No live hosts recorded yet._
+{% endif %}
+
+{% for sec in d.passive %}
+## {{ sec.label }} ({{ sec.items | length }})
+
+{% for it in sec.items %}
+{% if it.command %}
+- {{ it.title }}: <{{ it.command }}>
+{% elif sec.kind == "whois" %}
+- {{ it.title }}
+{% for ln in it.detail.splitlines() %}
+  - {{ ln }}
+{% endfor %}
+{% else %}
+- {{ it.title }}
+{% endif %}
+{% endfor %}
+
+{% endfor %}
+## Suggested commands
+{% if d.suggestions %}
+
+{% for f in d.suggestions %}
+- {{ f.title }}
+
+  ```
+  {{ f.command }}
+  ```
+{% endfor %}
+{% else %}
+
+_None._
+{% endif %}

@@ -1,0 +1,60 @@
+# Enumeration rules (DESIGN §7.3, Appendix A). Edit this file to add a service: no code change.
+#
+# <rule-name>:
+#   ports: [..]        match an open service on any of these ports
+#   names: [..]        ...or whose nmap service name is one of these (optional)
+#   actions:
+#     - {tag: safe|active|intrusive, cmd: "<command template>"}
+#
+# Tags: `safe` actions run automatically. `active` / `intrusive` are NEVER run: they are
+# stored as suggested commands in the report (rule 1).
+# Placeholders: {ip} {port} {proto} {name} {product} {version}. The template is split into
+# argv once (shlex) and each token is filled separately: values never pass through a shell.
+ftp:
+  ports: [21]
+  names: [ftp]
+  actions:
+    - {tag: safe, cmd: "nmap -sV --script ftp-anon,ftp-syst -p{port} {ip}"}
+ssh:
+  ports: [22]
+  names: [ssh]
+  actions:
+    - {tag: safe, cmd: "nmap -sV --script ssh2-enum-algos -p{port} {ip}"}
+smtp:
+  ports: [25, 465, 587]
+  names: [smtp]
+  actions:
+    - {tag: safe,   cmd: "nmap -p{port} --script smtp-commands {ip}"}
+    - {tag: active, cmd: "smtp-user-enum -M VRFY -U users.txt -t {ip}"}
+http:
+  ports: [80, 8080, 8180]
+  names: [http]
+  actions:
+    - {tag: safe,   cmd: "whatweb http://{ip}:{port}"}
+    - {tag: safe,   cmd: "nmap -p{port} --script http-title,http-headers,http-methods {ip}"}
+    - {tag: active, cmd: "dirsearch -u http://{ip}:{port}/"}
+smb:
+  ports: [139, 445]
+  names: [netbios-ssn, microsoft-ds]
+  actions:
+    - {tag: safe,      cmd: "smbmap -H {ip}"}
+    - {tag: safe,      cmd: "nmap --script smb-enum-shares,smb-enum-users,smb-os-discovery -p{port} {ip}"}
+    - {tag: safe,      cmd: "smbclient -L //{ip}/ -N"}
+    - {tag: intrusive, cmd: "msfconsole -q -x 'use auxiliary/scanner/smb/smb_lookupsid; set RHOSTS {ip}; run; exit'"}
+snmp:
+  ports: [161]
+  names: [snmp]
+  actions:
+    - {tag: safe, cmd: "snmp-check {ip}"}
+    - {tag: safe, cmd: "nmap -sU -p{port} --script snmp-info {ip}"}
+rpc:
+  ports: [111, 135]
+  names: [rpcbind, msrpc]
+  actions:
+    - {tag: safe, cmd: "rpcinfo -p {ip}"}
+    - {tag: safe, cmd: "rpcclient -U \"\" -N {ip} -c enumdomusers"}
+mysql:
+  ports: [3306]
+  names: [mysql]
+  actions:
+    - {tag: safe, cmd: "nmap -sV -p{port} --script mysql-info {ip}"}
