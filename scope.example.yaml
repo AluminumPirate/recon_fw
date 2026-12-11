@@ -1,0 +1,7 @@
+# recon_fw scope file. Copy to scope.yaml and edit; scope.yaml is gitignored.
+# ONLY cidrs and domains are allowed here. Nothing outside this file is ever scanned.
+# Run settings (workdir, max_rate, timing, ...) go in a separate --config file.
+cidrs:
+  - 10.0.0.0/24
+# domains:              # used by the passive modules (M2); add when you need them
+#   - example.com
