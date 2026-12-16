@@ -52,6 +52,12 @@ nmap's XML schema plus a fake nmap; run a scan against a live Metasploitable 2 a
 - **Live report:** `recon_fw report --watch [--interval 2]` re-renders the console view whenever the
   DB changes; `--format md|html --watch --out FILE` rewrites the file. Read-only; waits for the DB
   to appear and rides out transient locks.
+- **Live progress:** `scan`/`resume` print one stderr line per job (`running`/`done`/`failed`/
+  `skipped`, with the command); `-q` silences it.
+- **Query the DB:** `recon_fw query` lists presets (`hosts`, `services`, `ports`, `versions`,
+  `findings`, `suggestions`, `jobs`, `failed`, `running`, `slowest`, `artifacts`, `loot`);
+  `recon_fw query --sql "SELECT ..."` runs ad-hoc read-only SELECTs. Or `sqlite3 -readonly
+  recon_out/recon.db`.
 - **Dashboard:** `pip install '.[web]'`, then `recon_fw dashboard` serves `http://127.0.0.1:8765`
   (auto-refresh, `/api/report` JSON). GET-only over the DB; it cannot launch or configure scans.
   Binds loopback by default; the data is recon loot, so only change `--host` deliberately.

@@ -9,6 +9,7 @@ from typing import Annotated
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 
 from recon_fw import report as report_mod
 from recon_fw.config import Scope, ScopeError, Settings, load_scope, load_settings
@@ -49,6 +50,20 @@ PrivescRunOpt = Annotated[
 ]
 MaxRateOpt = Annotated[int | None, typer.Option("--max-rate", help="nmap --max-rate (pps).")]
 TimingOpt = Annotated[int | None, typer.Option("-T", help="nmap timing template 0-5.")]
+QuietOpt = Annotated[
+    bool, typer.Option("--quiet", "-q", help="No live per-job progress lines (stderr).")
+]
+
+_STATE_STYLE = {"running": "cyan", "done": "green", "failed": "red", "skipped": "yellow"}
+
+
+def _progress(state: str, module: str, target: str, detail: str | None) -> None:
+    """One stderr line per job transition. Target-derived text is markup-escaped."""
+    style = _STATE_STYLE.get(state, "white")
+    tail = f"  {escape(detail)}" if detail else ""
+    err.print(
+        f"[{style}]{state:<7}[/{style}] {escape(module)} {escape(target)}{tail}", highlight=False
+    )
 
 
 def _fail(msg: str, code: int = 2) -> typer.Exit:
@@ -81,6 +96,7 @@ def _orchestrator(
     passive_only: bool,
     exploit_run: bool = False,
     privesc_run: bool = False,
+    quiet: bool = False,
 ) -> Orchestrator:
     try:
         rules = load_rules(settings.services_file)
@@ -101,6 +117,7 @@ def _orchestrator(
         privesc_run=privesc_run,
         rules=rules,
         catalog=catalog,
+        on_event=None if quiet else _progress,
     )
 
 
@@ -129,11 +146,12 @@ def scan(
     privesc_run: PrivescRunOpt = False,
     max_rate: MaxRateOpt = None,
     timing: TimingOpt = None,
+    quiet: QuietOpt = False,
 ) -> None:
     """Seed jobs from the scope file and run them (resumes automatically if a DB exists)."""
     sc, settings = _setup(scope, workdir, config, max_rate, timing)
     store = Store(settings.db_path)
-    orch = _orchestrator(store, sc, settings, passive_only, exploit, privesc_run)
+    orch = _orchestrator(store, sc, settings, passive_only, exploit, privesc_run, quiet)
     orch.sync_scope()
     orch.seed()
     _report_run(orch, asyncio.run(orch.run()))
@@ -150,13 +168,14 @@ def resume(
     privesc_run: PrivescRunOpt = False,
     max_rate: MaxRateOpt = None,
     timing: TimingOpt = None,
+    quiet: QuietOpt = False,
 ) -> None:
     """Re-queue interrupted jobs, run pending/failed ones, skip done ones. Seeds nothing new."""
     sc, settings = _setup(scope, workdir, config, max_rate, timing)
     if not settings.db_path.is_file():
         raise _fail(f"no database at {settings.db_path}; nothing to resume (run `scan`)")
     store = Store(settings.db_path)
-    orch = _orchestrator(store, sc, settings, passive_only, exploit, privesc_run)
+    orch = _orchestrator(store, sc, settings, passive_only, exploit, privesc_run, quiet)
     orch.sync_scope()
     _report_run(orch, asyncio.run(orch.run()))
     store.close()
@@ -274,6 +293,51 @@ def dashboard(
         raise _fail(f"no database at {db_path} (run `recon_fw scan` first)")
     extra = () if host in ("0.0.0.0", "::") else (host,)  # wildcard binds add no extra names
     uvicorn.run(create_app(db_path, extra), host=host, port=port, log_level="warning")
+
+
+@app.command()
+def query(
+    preset: Annotated[
+        str | None, typer.Argument(help="Preset name; omit to list them (see --sql for ad-hoc).")
+    ] = None,
+    sql: Annotated[
+        str | None, typer.Option("--sql", help="Ad-hoc read-only SELECT/WITH statement.")
+    ] = None,
+    workdir: WorkdirOpt = Path("recon_out"),
+    limit: Annotated[int, typer.Option(help="Max rows to show.")] = 500,
+) -> None:
+    """Query the engagement database (read-only). e.g. `recon_fw query services`."""
+    from rich.table import Table
+
+    from recon_fw import query as q
+
+    if sql is None and preset is None:
+        for name, (desc, _) in q.PRESETS.items():
+            console.print(f"[bold]{name:<12}[/bold] {desc}")
+        console.print('\nad-hoc: recon_fw query --sql "SELECT ... FROM hosts"')
+        return
+    if sql is None:
+        assert preset is not None
+        if preset not in q.PRESETS:
+            raise _fail(f"unknown preset {preset!r}; run `recon_fw query` to list them")
+        sql = q.PRESETS[preset][1]
+    else:
+        try:
+            sql = q.check_select(sql)
+        except q.QueryError as e:
+            raise _fail(str(e)) from e
+    db = workdir / "recon.db"
+    if not db.is_file():
+        raise _fail(f"no database at {db} (run `recon_fw scan` first)")
+    try:
+        cols, rows = q.run_query(db, sql, limit)
+    except q.QueryError as e:
+        raise _fail(str(e)) from e
+    table = Table(*cols, show_lines=False)
+    for row in rows:
+        table.add_row(*(escape("" if v is None else str(v)) for v in row))
+    console.print(table)
+    console.print(f"{len(rows)} row(s)")
 
 
 @app.command()

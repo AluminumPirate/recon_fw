@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import shlex
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -111,7 +112,10 @@ class Orchestrator:
         privesc_run: bool = False,
         rules: Rules | None = None,
         catalog: list[Technique] | None = None,
+        on_event: Callable[[str, str, str, str | None], None] | None = None,
     ) -> None:
+        # on_event(state, module, target, detail): progress hook for the CLI; never affects work.
+        self.on_event = on_event
         self.store = store
         self.scope = scope
         self.settings = settings
@@ -365,7 +369,13 @@ class Orchestrator:
             job.error = error
             job.exit_code = exit_code
             job.finished = utcnow()
+            module, target = job.module, job.target
         setattr(summary, state, getattr(summary, state) + 1)
+        self._emit(state, module, target, error)
+
+    def _emit(self, state: str, module: str, target: str, detail: str | None = None) -> None:
+        if self.on_event is not None:
+            self.on_event(state, module, target, detail)
 
     async def _run_job(self, job_id: int, sem: asyncio.Semaphore, summary: RunSummary) -> None:
         async with sem:
@@ -424,6 +434,8 @@ class Orchestrator:
                 job.error = None
                 # display only; never executed through a shell
                 job.cmd = shlex.join(argv) if argv else f"(built in) {module} {target}"
+                cmd_shown = job.cmd
+            self._emit("running", module, target, cmd_shown)
             code = 0
             if tool_path is not None:
                 try:
@@ -465,6 +477,7 @@ class Orchestrator:
                     job.state, job.error, job.exit_code = "done", None, code
                     job.artifact_id, job.finished = art_id, utcnow()
                 summary.done += 1
+                self._emit("done", module, target)
             except Exception as e:  # malformed tool output must not crash the run
                 self._record_artifacts(job_id, tool_label, out_path, log_path, primary=False)
                 self._finish(job_id, "failed", summary, error=f"parse error: {e}", exit_code=code)
